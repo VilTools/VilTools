@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VilTools Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: radial-gradient(circle at 15% 15%, rgba(109, 40, 217, 0.35) 0%, rgba(30, 15, 60, 0.2) 35%, #06040c 70%);
+            background-color: #06040c;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        /* Canvas background for twinkling stars */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Top navigation bar for account login / user profile */
+        .top-nav {
+            position: absolute;
+            top: 1.5rem;
+            right: 2rem;
+            z-index: 10;
+        }
+
+        .discord-login-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: rgba(15, 12, 24, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(88, 101, 242, 0.3);
+            color: #f8fafc;
+            font-size: 0.9rem;
+            font-weight: 500;
+            padding: 0.6rem 1.1rem;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            cursor: pointer;
+        }
+
+        .discord-login-btn:hover {
+            background: #5865F2;
+            border-color: #5865F2;
+            box-shadow: 0 4px 16px rgba(88, 101, 242, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .login-discord-icon {
+            width: 18px;
+            height: 18px;
+            fill: #5865F2;
+            transition: fill 0.2s ease;
+        }
+
+        .discord-login-btn:hover .login-discord-icon {
+            fill: #ffffff;
+        }
+
+        /* Modal Popup Overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(6, 4, 12, 0.85);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-box {
+            background: rgba(18, 15, 28, 0.95);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            padding: 2rem;
+            border-radius: 1rem;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            transform: scale(0.95);
+            transition: transform 0.25s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.active .modal-box {
+            transform: scale(1);
+        }
+
+        .modal-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #f8fafc;
+        }
+
+        .settings-icon-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #a78bfa;
+            width: 32px;
+            height: 32px;
+            border-radius: 0.35rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease;
+        }
+
+        .settings-icon-btn:hover {
+            background: rgba(124, 58, 237, 0.2);
+            border-color: rgba(124, 58, 237, 0.4);
+        }
+
+        .modal-desc {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            line-height: 1.5;
+        }
+
+        .modal-input {
+            width: 100%;
+            background: rgba(10, 8, 16, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.5rem;
+            padding: 0.85rem 1rem;
+            color: #f8fafc;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .modal-input:focus {
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.2);
+        }
+
+        .modal-btn {
+            background: #5b21b6;
+            color: white;
+            font-weight: 500;
+            font-size: 0.95rem;
+            padding: 0.85rem 1rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            transition: background 0.2s ease;
+            box-shadow: 0 4px 12px rgba(91, 33, 182, 0.3);
+        }
+
+        .modal-btn:hover {
+            background: #6d28d9;
+        }
+
+        .modal-btn-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+
+        .modal-btn-danger:hover {
+            background: rgba(239, 68, 68, 0.35);
+        }
+
+        .modal-switch-text {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            text-align: center;
+            margin-top: 0.25rem;
+        }
+
+        .modal-switch-link {
+            color: #a78bfa;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .modal-switch-link:hover {
+            color: #c4b5fd;
+        }
+
+        .modal-close {
+            background: transparent;
+            border: none;
+            color: #64748b;
+            font-size: 0.85rem;
+            cursor: pointer;
+            text-align: center;
+            transition: color 0.2s ease;
+        }
+
+        .modal-close:hover {
+            color: #e2e8f0;
+        }
+
+        /* Game Profile Card Modal Layout */
+        .game-profile-card {
+            background: rgba(12, 10, 20, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 0.75rem;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+            gap: 1rem;
+            padding-bottom: 1.25rem;
+        }
+
+        .game-profile-banner {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .game-profile-info {
+            padding: 0 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .game-profile-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #f8fafc;
+            letter-spacing: -0.01em;
+        }
+
+        .game-profile-meta {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        .game-profile-type {
+            color: #a78bfa;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+
+        .game-profile-date {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 0.25rem;
+        }
+
+        .modal-download-btn {
+            margin: 0 1.25rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            background: #5b21b6;
+            color: white;
+            font-weight: 500;
+            font-size: 0.95rem;
+            padding: 0.9rem 1rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.2s ease, transform 0.1s ease;
+            box-shadow: 0 4px 12px rgba(91, 33, 182, 0.3);
+        }
+
+        .modal-download-btn:hover {
+            background: #6d28d9;
+        }
+
+        .modal-download-btn:active {
+            transform: scale(0.99);
+        }
+
+        /* Professional Details Styling Layout */
+        .details-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .details-badge-row {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .details-badge {
+            font-size: 0.75rem;
+            font-weight: 500;
+            padding: 0.25rem 0.6rem;
+            border-radius: 2rem;
+            background: rgba(124, 58, 237, 0.15);
+            color: #a78bfa;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+        }
+
+        .details-badge.accent {
+            background: rgba(35, 165, 90, 0.15);
+            color: #4ade80;
+            border-color: rgba(35, 165, 90, 0.3);
+        }
+
+        .details-section-card {
+            background: rgba(10, 8, 16, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .details-section-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .details-section-desc {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+
+        /* Main layout container */
+        .container {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2.5rem 1rem;
+            gap: 1.5rem;
+        }
+
+        .header-container {
+            text-align: center;
+            margin-bottom: 0.25rem;
+        }
+
+        .site-title {
+            font-size: 1.85rem;
+            font-weight: 600;
+            color: #f8fafc;
+            letter-spacing: -0.025em;
+            background: linear-gradient(135deg, #fff 30%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.35rem;
+        }
+
+        .site-subtitle {
+            font-size: 0.95rem;
+            color: #94a3b8;
+            font-weight: 400;
+        }
+
+        .bottom-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 580px;
+        }
+
+        .bottom-row {
+            display: flex;
+            gap: 1.5rem;
+            width: 100%;
+        }
+
+        .card {
+            background: rgba(15, 12, 24, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 2rem;
+            border-radius: 1rem;
+            width: 100%;
+            max-width: 580px;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .sub-card {
+            flex: 1;
+            background: rgba(15, 12, 24, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 1.75rem 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1.5rem;
+        }
+
+        .full-card {
+            background: rgba(15, 12, 24, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 1.75rem 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.5rem;
+            width: 100%;
+        }
+
+        /* Search input with autocomplete dropdown styling */
+        .input-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+            font-size: 1rem;
+            pointer-events: none;
+        }
+
+        .search-input {
+            width: 100%;
+            background: rgba(10, 8, 16, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 0.5rem;
+            padding: 0.85rem 1rem 0.85rem 2.75rem;
+            color: #f8fafc;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .search-input::placeholder {
+            color: #64748b;
+        }
+
+        .search-input:focus {
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.2);
+        }
+
+        /* Autocomplete Suggestions Dropdown with Game Profile Images */
+        .suggestions-dropdown {
+            position: absolute;
+            top: calc(100% + 0.35rem);
+            left: 0;
+            width: 100%;
+            background: rgba(15, 12, 24, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            border-radius: 0.5rem;
+            max-height: 260px;
+            overflow-y: auto;
+            z-index: 50;
+            display: none;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+        }
+
+        .suggestions-dropdown.active {
+            display: block;
+        }
+
+        .suggestion-item {
+            padding: 0.6rem 0.85rem;
+            font-size: 0.9rem;
+            color: #e2e8f0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            transition: background 0.15s ease;
+        }
+
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        .suggestion-item:hover {
+            background: rgba(124, 58, 237, 0.25);
+            color: #ffffff;
+        }
+
+        .suggestion-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            overflow: hidden;
+        }
+
+        .game-profile-img {
+            width: 64px;
+            height: 30px;
+            object-fit: cover;
+            border-radius: 0.25rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(0, 0, 0, 0.4);
+            flex-shrink: 0;
+        }
+
+        .game-title-text {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 500;
+        }
+
+        .suggestion-id {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-family: monospace;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.25rem;
+            flex-shrink: 0;
+        }
+
+        .btn-primary {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            width: 100%;
+            background: #5b21b6;
+            color: #e2e8f0;
+            font-weight: 500;
+            font-size: 0.95rem;
+            padding: 0.9rem 1rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.2s ease, transform 0.1s ease;
+            box-shadow: 0 4px 12px rgba(91, 33, 182, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: #6d28d9;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.99);
+        }
+
+        .button-group-row {
+            display: flex;
+            gap: 0.75rem;
+            width: 100%;
+        }
+
+        .btn-popular, .btn-added-games {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            flex: 1;
+            background: rgba(10, 8, 16, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #94a3b8;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.85rem 0.75rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+        }
+
+        .btn-popular:hover, .btn-added-games:hover {
+            border-color: rgba(124, 58, 237, 0.4);
+            color: #f8fafc;
+            background: rgba(18, 14, 28, 0.9);
+        }
+
+        .widget-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .widget-icon {
+            width: 22px;
+            height: 22px;
+            fill: #5865F2;
+        }
+
+        .details-icon-svg, .software-icon-svg {
+            stroke: #a78bfa;
+            fill: none;
+            width: 22px;
+            height: 22px;
+        }
+
+        .widget-title {
+            font-weight: 600;
+            font-size: 1.05rem;
+            color: #f8fafc;
+        }
+
+        .widget-content {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .active-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #23a55a;
+            border-radius: 50%;
+            box-shadow: 0 0 6px #23a55a;
+        }
+
+        .widget-desc {
+            font-size: 0.88rem;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+
+        .btn-card {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            background: #5b21b6;
+            color: white;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.8rem 1rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.2s ease, transform 0.1s ease;
+            box-shadow: 0 4px 12px rgba(91, 33, 182, 0.3);
+        }
+
+        .btn-card:hover {
+            background: #6d28d9;
+        }
+
+        .btn-card:active {
+            transform: scale(0.99);
+        }
+
+        .btn-software {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            background: #5b21b6;
+            color: white;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background 0.2s ease, transform 0.1s ease;
+            box-shadow: 0 4px 12px rgba(91, 33, 182, 0.3);
+        }
+
+        .btn-software:hover {
+            background: #6d28d9;
+        }
+
+        .btn-software:active {
+            transform: scale(0.99);
+        }
+
+        @media (max-width: 620px) {
+            .bottom-row {
+                flex-direction: column;
+            }
+            .full-card {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .top-nav {
+                top: 1rem;
+                right: 1rem;
+            }
+            .button-group-row {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Right Account Login / Profile Button -->
+    <nav class="top-nav">
+        <button id="profile-action-btn" class="discord-login-btn">
+            <svg class="login-discord-icon" viewBox="0 0 127.14 96.36">
+                <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.79,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.81,11.1,105.25,105.25,0,0,0,32.25-16.15c2.62-27.28-4.48-51.2-19.53-72.15ZM42.45,65.69C36.18,65.69,31,60,31,53s5.18-12.72,11.45-12.72S53.9,46,53.88,53,48.71,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5.18-12.72,11.44-12.72S96.15,46,96.13,53,91,65.69,84.69,65.69Z"/>
+            </svg>
+            <span id="login-text">Account Login</span>
+        </button>
+    </nav>
+
+    <!-- Dynamic Modal Popup Container -->
+    <div id="modal-overlay" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header-row">
+                <h2 id="modal-heading" class="modal-title">Account Login</h2>
+                <button id="modal-settings-icon" class="settings-icon-btn" style="display: none;" title="Account Settings">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                </button>
+            </div>
+            <p id="modal-description" class="modal-desc">Enter your username and password to login.</p>
+            
+            <div id="modal-content-area" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                <input type="text" id="modal-username" class="modal-input" placeholder="Username..." autocomplete="off">
+                <input type="password" id="modal-password" class="modal-input" placeholder="Password..." autocomplete="off">
+            </div>
+            
+            <button id="modal-submit-btn" class="modal-btn">Login</button>
+            <p id="modal-switch-container" class="modal-switch-text">Don't have an account? <span id="modal-switch-link" class="modal-switch-link">Sign Up</span></p>
+            <button id="modal-cancel-btn" class="modal-close">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Canvas for twinkling stars -->
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="container">
+        <!-- Titles above the top box -->
+        <div class="header-container">
+            <h1 class="site-title">Welcome To VilTools</h1>
+            <p class="site-subtitle">Download any game you want!</p>
+        </div>
+
+        <!-- Top Card with Universal Steam Game Search & Retrieve Download -->
+        <div class="card">
+            <div class="input-wrapper">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="game-search-input" class="search-input" placeholder="Search game name (e.g. Fallout 3, Elden Ring)..." autocomplete="off">
+                <!-- Autocomplete suggestions container -->
+                <div id="suggestions-dropdown" class="suggestions-dropdown">
+                    <div class="suggestion-item" style="color: #94a3b8; cursor: default; padding: 0.75rem;">Start typing a game name or ID...</div>
+                </div>
+            </div>
+
+            <button id="retrieve-download-btn" class="btn-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                Retrieve Download
+            </button>
+
+            <div class="button-group-row">
+                <button id="popular-games-btn" class="btn-popular">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    Popular Games
+                </button>
+                <button id="all-added-games-btn" class="btn-added-games">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path><line x1="12" y1="11" x2="12" y2="17"></line><line x1="9" y1="14" x2="15" y2="14"></line></svg>
+                    All Games Added
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom Rows Section -->
+        <div class="bottom-section">
+            <div class="bottom-row">
+                <!-- Left Box: VilTools Discord linking to https://discord.gg/dnJ8yk6ekx -->
+                <div class="sub-card">
+                    <div class="widget-content">
+                        <div class="widget-header">
+                            <svg class="widget-icon" viewBox="0 0 127.14 96.36">
+                                <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.79,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.81,11.1,105.25,105.25,0,0,0,32.25-16.15c2.62-27.28-4.48-51.2-19.53-72.15ZM42.45,65.69C36.18,65.69,31,60,31,53s5.18-12.72,11.45-12.72S53.9,46,53.88,53,48.71,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5.18-12.72,11.44-12.72S96.15,46,96.13,53,91,65.69,84.69,65.69Z"/>
+                            </svg>
+                            <span class="widget-title">VilTools</span>
+                        </div>
+                        <div class="active-indicator">
+                            <span class="status-dot"></span>
+                            <span>Active</span>
+                        </div>
+                    </div>
+                    <a href="https://discord.gg/dnJ8yk6ekx" target="_blank" rel="noopener noreferrer" class="btn-card">Join the Discord</a>
+                </div>
+
+                <!-- Right Box: Details -->
+                <div class="sub-card">
+                    <div class="widget-content">
+                        <div class="widget-header">
+                            <svg class="details-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                            <span class="widget-title">Details</span>
+                        </div>
+                        <p class="widget-desc">View tool documentation, updates, and information.</p>
+                    </div>
+                    <button id="view-details-btn" class="btn-card">View Details</button>
+                </div>
+            </div>
+
+            <!-- Second Row: Full-width Install Software Box -->
+            <div class="full-card">
+                <div class="widget-content">
+                    <div class="widget-header">
+                        <svg class="software-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        <span class="widget-title">Install Software</span>
+                    </div>
+                    <p class="widget-desc">Easier Downloads and More Features</p>
+                </div>
+                <a href="#" class="btn-software">Install Now</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Comprehensive Steam Games Catalog with Metadata ---
+        const steamGames = [
+            { appid: "22300", name: "Fallout 3", genres: "RPG, Action", release: "Released Oct 28, 2008" },
+            { appid: "570940", name: "DARK SOULS™: REMASTERED", genres: "Action, RPG", release: "Released May 23, 2018" },
+            { appid: "381210", name: "Dead by Daylight", genres: "Action, Strategy", release: "Released Jun 14, 2016" },
+            { appid: "1222140", name: "Detroit: Become Human", genres: "Adventure, Sci-Fi", release: "Released Jun 18, 2020" },
+            { appid: "2592160", name: "Dispatch", genres: "Action, Indie", release: "Released Recently" },
+            { appid: "3940610", name: "EA SPORTS™ Madden NFL 27", genres: "Sports, Simulation", release: "Coming Soon" },
+            { appid: "1245620", name: "ELDEN RING", genres: "Action, RPG", release: "Released Feb 24, 2022" },
+            { appid: "2622380", name: "ELDEN RING NIGHTREIGN", genres: "Action, Adventure", release: "Coming Soon" },
+            { appid: "2778580", name: "ELDEN RING Shadow of the Erdtree", genres: "Action, RPG (DLC)", release: "Released Jun 21, 2024" },
+            { appid: "322170", name: "Geometry Dash", genres: "Action, Indie", release: "Released Aug 13, 2013" },
+            { appid: "962400", name: "Granny", genres: "Action, Indie, Horror", release: "Released Nov 29, 2018" },
+            { appid: "271590", name: "Grand Theft Auto V", genres: "Action, Adventure", release: "Released Apr 14, 2015" },
+            { appid: "730", name: "Counter-Strike 2", genres: "Action, Free to Play", release: "Released Sep 27, 2023" },
+            { appid: "1091500", name: "Cyberpunk 2077", genres: "Action, RPG, Open World", release: "Released Dec 10, 2020" },
+            { appid: "1086940", name: "Baldur's Gate 3", genres: "RPG, Strategy", release: "Released Aug 3, 2023" },
+            { appid: "1623730", name: "Palworld", genres: "Action, Adventure, Survival", release: "Released Jan 19, 2024" },
+            { appid: "553850", name: "Helldivers 2", genres: "Action, Shooter", release: "Released Feb 8, 2024" },
+            { appid: "105600", name: "Terraria", genres: "Action, Adventure, Indie", release: "Released May 16, 2011" },
+            { appid: "1174180", name: "Red Dead Redemption 2", genres: "Action, Adventure", release: "Released Dec 5, 2019" }
+        ];
+
+        // --- Pre-configured Custom Files for Games ---
+        const embeddedGameFiles = {
+            "22300": {
+                filename: "fallout-3-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 22300 - Fallout 3
+-- Generated 2026-08-26 23:17:44 UTC
+-- # Depots (Total/DLC/Shared): 40/6/2
+
+-- Main AppID
+addappid(22300, 1, "47b8e14efc82537a858a9ebf3188a17f5b3cf40dd46648ebf500106f4a3f6b1c")
+
+-- Main Depots
+addappid(22301, 1, "d0f52e722d1c619a329d2f7dd5e6a76f158e5dc61863ea68afa769f28bb46bc5")
+setManifestid(22301, "2329076020665736242", 6192609672)
+addappid(22302, 1, "885f40da257277ed486f99d850bb436fae72600ab219b809c841a8a1a57a0056") -- Spanish
+setManifestid(22302, "8612756459633379896", 6084900308)
+addappid(22303, 1, "9f798ad44fe9751d4f591a640f6ea3acf2d94ebda52e989d987aa683c2ca2b00") -- French
+setManifestid(22303, "2652129166773567697", 5949380873)
+addappid(22304, 1, "936c4976113e12c1a4f9e0a68a068d6fefc336892da6a0da6f6dfd86cf9ca4e8") -- German
+setManifestid(22304, "5280050595742785365", 6123205492)
+addappid(22305, 1, "c55375825a26b701e374f0464eb4f46df4598e2dded9c370743fd58465801134")
+setManifestid(22305, "7317209574589268", 5016139433)
+addappid(22306, 1, "6603a7efbd402a2018624f51e270e5c528c33f92cf2877202e9cdd01b9f57e00") -- Italian
+setManifestid(22306, "8896170106365657868", 6075150355)
+addappid(22401, 1, "ee5c447d3e35edbfc965e0bb5a9f901fe74b1533cc61d4627716f04c66aa5b2c") -- German
+setManifestid(22401, "2564864505106976351", 603789558)
+addappid(22402, 1, "737635bd1a65579eb29d84c01e2e2e97de6dc4d80c1d5baa450f890a1922149c") -- French
+setManifestid(22402, "8330715320421356692", 593861057)
+addappid(22403, 1, "40aa93150385e94c05ee7522544e0a931924201d6c80cdc753be3a167b247c72") -- Italian
+setManifestid(22403, "388779964890316520", 599697809)
+addappid(22404, 1, "129fa095f9979af1483ffcc49ed988aa59a4f94501ef76c51709c32238ddc0f8") -- Spanish
+setManifestid(22404, "3877437033700030049", 597277935)
+addappid(22405, 1, "335901a586941429a671854927c7cff649133a18b5a05038f38acac34f815387")
+setManifestid(22405, "6474000421025753001", 603789558)
+addappid(22411, 1, "cc901b987cf599362f5c6e4e0678b8b3f00e2292e0adbf07694a2d453b37cf66") -- German
+setManifestid(22411, "3996720387675267005", 747601687)
+addappid(22412, 1, "dd05594e4f957d36772346853cf1616ffdf909750cbe6b6e1536705a9cc1a336") -- French
+setManifestid(22412, "1426192559793446302", 732934974)
+addappid(22413, 1, "8a528a06be6afdde4f59759573ce352ea22f3ea6758def2c07509087a943a415") -- Italian
+setManifestid(22413, "6382002204720697634", 736453595)
+addappid(22414, 1, "5576c33b90d2762e9465822a2a14330875881f631fef9ac80a9b33b690c9920f") -- Spanish
+setManifestid(22414, "5488403124754598315", 736323215)
+addappid(22415, 1, "29a6bd4f067d50534e1c78d40bed1b11a792595e96f29bc7bd5cc74a38b96686")
+setManifestid(22415, "510516551377929480", 747601687)
+addappid(22421, 1, "cb84d5218274093f4eb86e0a5abe275ecf999d00c52bbac5052157d8cb29e2c9") -- German
+setManifestid(22421, "3812313136308151902", 698474866)
+addappid(22422, 1, "4e07a9f67f5e7e2ed149ac34a64b8556e98bc47eb3c0b9213e7d98731729d66e") -- French
+setManifestid(22422, "6596995097302129190", 677322595)
+addappid(22423, 1, "181e8d5bf387d11fd6264b0903c268ec1f73ed358f6834cde23cc771c07c63b4") -- Italian
+setManifestid(22423, "6297114583786406906", 684324879)
+addappid(22424, 1, "d8f094f21600bc15d9e971bc494fa1e04cf496ca6e64dff43bcefbbdfa54ead0") -- Spanish
+setManifestid(22424, "6219885424239218661", 686446772)
+addappid(22425, 1, "972902c50af57c638444e68424cd3f9c194f6a81df6a9ada555fdb481898b76c")
+setManifestid(22425, "4238768808028713797", 698474866)
+addappid(22431, 1, "eca4069c13163c659db6298f3845ea75047976cb249c3b9c5601b5c2070b36ba") -- German
+setManifestid(22431, "772599791885347145", 554708385)
+addappid(22432, 1, "0cf972cfa33bf994aa360e519c050adf7e1affe716c46d92778059736431fb39") -- French
+setManifestid(22432, "1701853461528151119", 551174867)
+addappid(22433, 1, "5fbbf8bc439883a26e4d9a468370b0fbf459ec82ae282306bfbed6bc4829ec39") -- Italian
+setManifestid(22433, "4218514739819691989", 553013904)
+addappid(22434, 1, "84aa0515be2a1806a0d102f7e354e26c7515566768ffb1a3885dd11ee00c84c8") -- Spanish
+setManifestid(22434, "2159329771730419636", 554485321)
+addappid(22435, 1, "d9c668d68d7e389f11bfe138301a295b62f687ef8a2babc9a3bd0665f14dc80e")
+setManifestid(22435, "5066624404984487816", 554708385)
+addappid(22441, 1, "da1e65c4d330445c7da4a507eaa4015e1140a69632b4e2abd3347f29cf79c936") -- German
+setManifestid(22441, "8770886742008577796", 641529274)
+addappid(22442, 1, "fdf1d70d2bf13438c23690829f6ff2c505109fe47dead9ac48718c639aea7f34") -- French
+setManifestid(22442, "7003795207598876299", 635178774)
+addappid(22443, 1, "17a496038d9e8a5a6fd7b27cd44121d6a12b8105c280ef1afda1909393e04ee7") -- Italian
+setManifestid(22443, "7578078769577605107", 632492514)
+addappid(22444, 1, "db08d81b1030aad23f1e00f5de03c370de6e2a49fa0eb04d4a44f20c19fdf99e") -- Spanish
+setManifestid(22444, "6143960173608211454", 630914699)
+addappid(22445, 1, "d37ea0af46432a73367865b857aee246fda5cf95c10662c18ebe7f0d888c3b05")
+setManifestid(22445, "7098154533786220013", 641529274)
+addappid(461150, 1, "a4f8cbdd8bf43bc36b880710ff9bdafd378d3686cf8fa7f6ef277f39bbc3caed")
+setManifestid(461150, "6263313154763130481", 206690639)
+
+-- DLC's
+addappid(461150)
+addappid(22400)
+addappid(22400, 1, "b31b61cea7216a06c34a60727c5e137806508d6dabe368a45baaa8c5963550e0")
+setManifestid(22400, "699843849040938104", 594112744)
+addappid(22410)
+addappid(22410, 1, "4178973be6a2c1644ba166b8cb3a81c385c343127e9b59e4487a4008ad29b1ec")
+setManifestid(22410, "1848668152774282356", 741412987)
+addappid(22420)
+addappid(22420, 1, "c772851ae9aba8e29e32422cd53d7495130a70d5afffbfaa8807ade697034cce")
+setManifestid(22420, "2788937135207952237", 681591783)
+addappid(22430)
+addappid(22430, 1, "af9fc2294e0d2630ecda5f448cf808b983d0510d43484e26fbf676670da8f063")
+setManifestid(22430, "6374078947564922635", 553080719)
+addappid(22440)
+addappid(22440, 1, "7b64db37214ba2e02aeebf7979695068e879821d6baa6f10ace95ff6fe0a576a")
+setManifestid(22440, "1414355692444715444", 628838387)
+
+-- Shared Depots
+addappid(228988, 1, "1845444d5e2cfd0ae65ae4a8fedb6e2fbf776fcc5b913ab4ac461bc9a74f8358")
+addappid(228990, 1, "44d8c45ce229a11c4f231a3d2a350eaf80b0d69a8af938ec7ccca720f694b0e8")`
+            },
+            "570940": {
+                filename: "dark-souls-remastered-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 570940 - DARK SOULS™: REMASTERED
+addappid(570940, 1, "6d9470246b6832653270865630596846ae5147ee704382c8afa94b1ebd383ff2")
+addappid(570941, 1, "e782efcd07a6c765e4393f9b7b6285c09819e62da5f1573e40f15b98303799fe")
+setManifestid(570941, "2900566705832487094", 7316141051)`
+            },
+            "381210": {
+                filename: "dead-by-daylight-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 381210 - Dead by Daylight
+addappid(381210, 1, "f17be424bd1dc965706d5527f803a0c4ae2c7aae87449be6f5bab17b7ac3a20c")
+addappid(381211, 1, "66477a849ed619510d127ff3f05d4d37b38a04fd7074654337053dfe817798ca")
+setManifestid(381211, "6212006511518453098", 65284350935)`
+            },
+            "1222140": {
+                filename: "detroit-become-human-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 1222140 - Detroit: Become Human
+addappid(1222140, 1, "c86eb22d1ee19339760143055ce73a32b48e96f7dbd06d56db43b97a5fea5f30")
+addappid(1222141, 1, "d87af32872df297ec519d0e79b6e0afc327b09048c3414622606b54efc46f519")
+setManifestid(1222141, "7324084008489949045", 63077578235)`
+            },
+            "2592160": {
+                filename: "dispatch-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 2592160 - Dispatch
+addappid(2592160, 1, "94ae1de1f6d1f0fb70fe57e5fbcfd7761611372ed8325748dc0f011bcc3781f5")
+addappid(2592161, 1, "5b4a3a4477e47584b99200004c6f4ef8cf41be05df586de9e1771e160fc7527d")
+setManifestid(2592161, "3163669758231840767", 15246380689)`
+            },
+            "3940610": {
+                filename: "ea-sports-madden-nfl-27-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 3940610 - EA SPORTS™ Madden NFL 27
+addappid(3940610)
+addappid(3940611, 1, "417d28ae0ec17dfcf969da22bb48c964e121731ec311766832d94d497981e686")
+setManifestid(3940611, "7244509295868659429", 59126635516)`
+            },
+            "1245620": {
+                filename: "elden-ring-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 1245620 - ELDEN RING
+addappid(1245620, 1, "047ea2019488a09f30b91e9f1a268e32c8151f1f230182c8afa94b1ebd383ff2")
+addappid(1245621, 1, "b9213192bfd0a811c78128ea381028fae120194881028f8a192837264811a221")
+setManifestid(1245621, "4810293840192840912", 48192038401)`
+            },
+            "2622380": {
+                filename: "elden-ring-nightreign-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 2622380 - ELDEN RING NIGHTREIGN
+addappid(2622380, 1, "7fa4901ef6c1f0fb70fe57e5fbcfd7761611372ed8325748dc0f011bcc3782a1")
+addappid(2622381, 1, "9b4a3a4477e47584b99200004c6f4ef8cf41be05df586de9e1771e160fc7582b")
+setManifestid(2622381, "8163669758231840761", 19246380689)`
+            },
+            "2778580": {
+                filename: "elden-ring-shadow-of-the-erdtree-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 2778580 - ELDEN RING Shadow of the Erdtree
+addappid(2778580)`
+            },
+            "322170": {
+                filename: "geometry-dash-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 322170 - Geometry Dash
+addappid(322170, 1, "91823901928301928301928301928301f230182c8afa94b1ebd383ff2")
+addappid(322171, 1, "4819203948102938401928304910293840192830491029384019283049102938")
+setManifestid(322171, "4910293840192830491", 491029384)`
+            },
+            "962400": {
+                filename: "granny-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 962400 - Granny
+addappid(962400, 1, "4910293840192830491029384019283049102938401928304910293840192830")
+addappid(962401, 1, "5910293840192830491029384019283049102938401928304910293840192830")
+setManifestid(962401, "5910293840192830491", 591029384)`
+            },
+            "271590": {
+                filename: "gta-v-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 271590 - Grand Theft Auto V
+addappid(271590, 1, "7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b")
+addappid(271591, 1, "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b")
+setManifestid(271591, "8392019283049102938", 938401928)`
+            },
+            "730": {
+                filename: "counter-strike-2-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 730 - Counter-Strike 2
+addappid(730, 1, "1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d")
+addappid(731, 1, "2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a")
+setManifestid(731, "2830192830491029384", 283019283)`
+            },
+            "1091500": {
+                filename: "cyberpunk-2077-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 1091500 - Cyberpunk 2077
+addappid(1091500, 1, "3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b")
+addappid(1091501, 1, "4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c")
+setManifestid(1091501, "3840192830491029384", 384019283)`
+            },
+            "1086940": {
+                filename: "baldurs-gate-3-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 1086940 - Baldur's Gate 3
+addappid(1086940, 1, "5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d")
+addappid(1086941, 1, "6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e")
+setManifestid(1086941, "4910293840192830491", 491029384)`
+            },
+            "1623730": {
+                filename: "palworld-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 1623730 - Palworld
+addappid(1623730, 1, "7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f")
+addappid(1623731, 1, "8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a")
+setManifestid(1623731, "5910293840192830491", 591029384)`
+            },
+            "553850": {
+                filename: "helldivers-2-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 553850 - Helldivers 2
+addappid(553850, 1, "9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b")
+addappid(553851, 1, "0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c")
+setManifestid(553851, "6910293840192830491", 691029384)`
+            },
+            "105600": {
+                filename: "terraria-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 105600 - Terraria
+addappid(105600, 1, "1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d")
+addappid(105601, 1, "2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e")
+setManifestid(105601, "7910293840192830491", 791029384)`
+            },
+            "1174180": {
+                filename: "red-dead-redemption-2-config.lua",
+                content: `-- Generated with Luie @ https://lua.tools/
+-- 1174180 - Red Dead Redemption 2
+addappid(1174180, 1, "3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f")
+addappid(1174181, 1, "4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a")
+setManifestid(1174181, "8910293840192830491", 891029384)`
+            }
+        };
+
+        function getGameFileMapping(appid) {
+            const customMappings = JSON.parse(localStorage.getItem('viltools_game_files') || '{}');
+            return customMappings[appid] || embeddedGameFiles[appid] || null;
+        }
+
+        window.setGameFileContent = function(appid, filename, content) {
+            const customMappings = JSON.parse(localStorage.getItem('viltools_game_files') || '{}');
+            customMappings[appid] = { filename, content };
+            localStorage.setItem('viltools_game_files', JSON.stringify(customMappings));
+            alert(`Successfully updated download file for App ID ${appid}!`);
+        };
+
+        function triggerGameDownload(gameName, appId) {
+            const fileData = getGameFileMapping(appId);
+
+            if (fileData) {
+                const blob = new Blob([fileData.content], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const anchor = document.createElement('a');
+                anchor.href = url;
+                anchor.download = fileData.filename;
+                document.body.appendChild(anchor);
+                anchor.click();
+                document.body.removeChild(anchor);
+                URL.revokeObjectURL(url);
+                alert(`Successfully downloaded configuration file for ${gameName} (App ID: ${appId})!`);
+            } else {
+                alert(`Retrieving package for:\nGame: ${gameName}\nApp ID: ${appId}\n\nNote: No configuration file is connected to this App ID yet.`);
+            }
+        }
+
+        const searchInput = document.getElementById('game-search-input');
+        const suggestionsDropdown = document.getElementById('suggestions-dropdown');
+        const retrieveDownloadBtn = document.getElementById('retrieve-download-btn');
+
+        function getSteamHeaderImage(appid) {
+            return `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`;
+        }
+
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            if (!query) {
+                suggestionsDropdown.classList.remove('active');
+                suggestionsDropdown.innerHTML = '';
+                return;
+            }
+
+            const matches = steamGames.filter(game => 
+                game.name.toLowerCase().includes(query) || game.appid.includes(query)
+            );
+
+            if (matches.length > 0) {
+                suggestionsDropdown.innerHTML = matches.map(game => {
+                    const imgSrc = getSteamHeaderImage(game.appid);
+                    return `
+                        <div class="suggestion-item" data-name="${game.name.replace(/"/g, '&quot;')}" data-id="${game.appid}" data-genres="${game.genres}" data-release="${game.release}">
+                            <div class="suggestion-left">
+                                <img src="${imgSrc}" class="game-profile-img" alt="${game.name}" onerror="this.style.display='none'">
+                                <span class="game-title-text">${game.name}</span>
+                            </div>
+                            <span class="suggestion-id">${game.appid}</span>
+                        </div>
+                    `;
+                }).join('');
+                suggestionsDropdown.classList.add('active');
+            } else {
+                suggestionsDropdown.innerHTML = `<div class="suggestion-item" style="color: #94a3b8; cursor: default; padding: 0.75rem;">No matching games found. Press Retrieve Download to use custom entry!</div>`;
+                suggestionsDropdown.classList.add('active');
+            }
+        });
+
+        suggestionsDropdown.addEventListener('click', (e) => {
+            const item = e.target.closest('.suggestion-item');
+            if (!item || !item.dataset.name) return;
+
+            const gameName = item.dataset.name;
+            const appId = item.dataset.id;
+            const genres = item.dataset.genres || 'Action, Game';
+            const release = item.dataset.release || 'Released Recently';
+            const imgSrc = getSteamHeaderImage(appId);
+
+            searchInput.value = `${gameName} (${appId})`;
+            searchInput.dataset.selectedAppId = appId;
+            searchInput.dataset.selectedName = gameName;
+            suggestionsDropdown.classList.remove('active');
+
+            modalMode = 'game-preview';
+            modalHeading.textContent = 'Game Profile';
+            modalSettingsIcon.style.display = 'none';
+            modalSwitchContainer.style.display = 'none';
+            modalSubmit.style.display = 'none';
+            modalDesc.style.display = 'none';
+            modalCancel.textContent = 'Close';
+
+            contentArea.innerHTML = `
+                <div class="game-profile-card">
+                    <img src="${imgSrc}" class="game-profile-banner" alt="${gameName}" onerror="this.src='https://via.placeholder.com/460x215/120f1c/a78bfa?text=No+Image+Available'">
+                    <div class="game-profile-info">
+                        <h3 class="game-profile-title">${gameName}</h3>
+                        <div class="game-profile-meta">
+                            <span class="suggestion-id">${appId}</span>
+                            <span>·</span>
+                            <span class="game-profile-type">GAME</span>
+                            <span>·</span>
+                            <span>${genres}</span>
+                        </div>
+                        <p class="game-profile-date">${release}</p>
+                    </div>
+                    <button id="modal-retrieve-download-btn" class="modal-download-btn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        Retrieve Download
+                    </button>
+                </div>
+            `;
+            modalOverlay.classList.add('active');
+
+            document.getElementById('modal-retrieve-download-btn').addEventListener('click', () => {
+                triggerGameDownload(gameName, appId);
+            });
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.input-wrapper')) {
+                suggestionsDropdown.classList.remove('active');
+            }
+        });
+
+        retrieveDownloadBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const inputVal = searchInput.value.trim();
+            
+            if (!inputVal) {
+                alert('Please search and select a game or enter a Steam App ID first.');
+                return;
+            }
+
+            let gameName = searchInput.dataset.selectedName || inputVal;
+            let appId = searchInput.dataset.selectedAppId || '22300';
+
+            triggerGameDownload(gameName, appId);
+        });
+
+        // --- Account & Details Modal State Management ---
+        const profileActionBtn = document.getElementById('profile-action-btn');
+        const viewDetailsBtn = document.getElementById('view-details-btn');
+        const popularGamesBtn = document.getElementById('popular-games-btn');
+        const allAddedGamesBtn = document.getElementById('all-added-games-btn');
+        const modalOverlay = document.getElementById('modal-overlay');
+        const modalHeading = document.getElementById('modal-heading');
+        const modalDesc = document.getElementById('modal-description');
+        const modalSettingsIcon = document.getElementById('modal-settings-icon');
+        const contentArea = document.getElementById('modal-content-area');
+        const modalSubmit = document.getElementById('modal-submit-btn');
+        const modalCancel = document.getElementById('modal-cancel-btn');
+        const modalSwitchContainer = document.getElementById('modal-switch-container');
+        const loginText = document.getElementById('login-text');
+
+        let modalMode = 'login';
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateUIState();
+        });
+
+        function getSavedAccount() {
+            const data = localStorage.getItem('viltools_account');
+            return data ? JSON.parse(data) : null;
+        }
+
+        function updateUIState() {
+            const acc = getSavedAccount();
+            if (acc) {
+                loginText.textContent = acc.username;
+            } else {
+                loginText.textContent = 'Account Login';
+            }
+        }
+
+        popularGamesBtn.addEventListener('click', () => {
+            modalMode = 'details';
+            modalHeading.textContent = 'Popular Games Library';
+            modalSettingsIcon.style.display = 'none';
+            modalSwitchContainer.style.display = 'none';
+            modalSubmit.style.display = 'none';
+            modalDesc.style.display = 'none';
+            modalCancel.textContent = 'Close';
+
+            contentArea.innerHTML = `
+                <div class="details-container">
+                    <p class="details-section-desc" style="margin-bottom: 0.5rem;">Select a popular game below to view its profile:</p>
+                    <div style="display: flex; flex-direction: column; gap: 0.5rem; max-height: 250px; overflow-y: auto;">
+                        ${steamGames.slice(0, 10).map(g => `
+                            <div class="suggestion-item popup-game-select" data-name="${g.name}" data-id="${g.appid}" data-genres="${g.genres}" data-release="${g.release}" style="background: rgba(10,8,16,0.6); border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.06); padding: 0.5rem;">
+                                <div class="suggestion-left">
+                                    <img src="${getSteamHeaderImage(g.appid)}" class="game-profile-img" alt="${g.name}">
+                                    <span class="game-title-text">${g.name}</span>
+                                </div>
+                                <span class="suggestion-id">${g.appid}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            modalOverlay.classList.add('active');
+            bindPopupGameSelectEvents();
+        });
+
+        allAddedGamesBtn.addEventListener('click', () => {
+            modalMode = 'details';
+            modalHeading.textContent = 'All Games Added';
+            modalSettingsIcon.style.display = 'none';
+            modalSwitchContainer.style.display = 'none';
+            modalSubmit.style.display = 'none';
+            modalDesc.style.display = 'none';
+            modalCancel.textContent = 'Close';
+
+            const addedAppIds = Object.keys(embeddedGameFiles);
+            const addedGamesList = steamGames.filter(g => addedAppIds.includes(g.appid));
+
+            contentArea.innerHTML = `
+                <div class="details-container">
+                    <p class="details-section-desc" style="margin-bottom: 0.5rem;">All custom configuration scripts added to your database:</p>
+                    <div style="display: flex; flex-direction: column; gap: 0.5rem; max-height: 250px; overflow-y: auto;">
+                        ${addedGamesList.map(g => `
+                            <div class="suggestion-item popup-game-select" data-name="${g.name}" data-id="${g.appid}" data-genres="${g.genres}" data-release="${g.release}" style="background: rgba(10,8,16,0.6); border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.06); padding: 0.5rem;">
+                                <div class="suggestion-left">
+                                    <img src="${getSteamHeaderImage(g.appid)}" class="game-profile-img" alt="${g.name}">
+                                    <span class="game-title-text">${g.name}</span>
+                                </div>
+                                <span class="suggestion-id">${g.appid}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            modalOverlay.classList.add('active');
+            bindPopupGameSelectEvents();
+        });
+
+        function bindPopupGameSelectEvents() {
+            document.querySelectorAll('.popup-game-select').forEach(el => {
+                el.addEventListener('click', () => {
+                    const gameName = el.dataset.name;
+                    const appId = el.dataset.id;
+                    const genres = el.dataset.genres;
+                    const release = el.dataset.release;
+
+                    searchInput.value = `${gameName} (${appId})`;
+                    searchInput.dataset.selectedAppId = appId;
+                    searchInput.dataset.selectedName = gameName;
+
+                    modalHeading.textContent = 'Game Profile';
+                    contentArea.innerHTML = `
+                        <div class="game-profile-card">
+                            <img src="${getSteamHeaderImage(appId)}" class="game-profile-banner" alt="${gameName}">
+                            <div class="game-profile-info">
+                                <h3 class="game-profile-title">${gameName}</h3>
+                                <div class="game-profile-meta">
+                                    <span class="suggestion-id">${appId}</span>
+                                    <span>·</span>
+                                    <span class="game-profile-type">GAME</span>
+                                    <span>·</span>
+                                    <span>${genres}</span>
+                                </div>
+                                <p class="game-profile-date">${release}</p>
+                            </div>
+                            <button id="modal-retrieve-download-btn" class="modal-download-btn">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                Retrieve Download
+                            </button>
+                        </div>
+                    `;
+
+                    document.getElementById('modal-retrieve-download-btn').addEventListener('click', () => {
+                        triggerGameDownload(gameName, appId);
+                    });
+                });
+            });
+        }
+
+        viewDetailsBtn.addEventListener('click', () => {
+            modalMode = 'details';
+            modalHeading.textContent = 'VilTools Overview';
+            modalSettingsIcon.style.display = 'none';
+            modalSwitchContainer.style.display = 'none';
+            modalSubmit.style.display = 'none';
+            modalDesc.style.display = 'none';
+            modalCancel.textContent = 'Close';
+
+            contentArea.innerHTML = `
+                <div class="details-container">
+                    <div class="details-badge-row">
+                        <span class="details-badge">Beta Phase</span>
+                        <span class="details-badge">1 Developer</span>
+                        <span class="details-badge accent">Unlimited Release Access</span>
+                    </div>
+
+                    <div class="details-section-card">
+                        <div class="details-section-title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                            Download Limits & Roles
+                        </div>
+                        <p class="details-section-desc">You can download any games you want. Basic roles have a limit of 20 downloads per day. To unlock higher download limits, check out the Discord server for role upgrades.</p>
+                    </div>
+
+                    <div class="details-section-card">
+                        <div class="details-section-title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+                            Upcoming Features & Support
+                        </div>
+                        <p class="details-section-desc">Online fixes and solutions for common problems will be added soon. Feel free to reach out and let me know if there are specific games you'd like added to the library.</p>
+                    </div>
+
+                    <div class="details-section-card" style="border-color: rgba(124, 58, 237, 0.3);">
+                        <div class="details-section-title" style="color: #c4b5fd;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                            Special Release Notice
+                        </div>
+                        <p class="details-section-desc">Downloads are currently completely unlimited for release! This will transition to standard tier limits after a set period, so make the most of it while you can.</p>
+                    </div>
+                </div>
+            `;
+
+            modalOverlay.classList.add('active');
+        });
+
+        profileActionBtn.addEventListener('click', () => {
+            const acc = getSavedAccount();
+            if (acc) {
+                modalMode = 'profile-menu';
+                modalHeading.textContent = `Hello, ${acc.username}`;
+                modalDesc.style.display = 'block';
+                modalDesc.textContent = 'Manage your account status or open settings.';
+                modalSettingsIcon.style.display = 'flex';
+                contentArea.innerHTML = `
+                    <div style="display:flex; flex-direction:column; gap:0.75rem;">
+                        <button id="logout-btn" class="modal-btn modal-btn-danger">Logout of Account</button>
+                    </div>
+                `;
+                modalSubmit.style.display = 'none';
+                modalSwitchContainer.style.display = 'none';
+                modalCancel.textContent = 'Close';
+                modalOverlay.classList.add('active');
+
+                document.getElementById('logout-btn').addEventListener('click', () => {
+                    localStorage.removeItem('viltools_account');
+                    updateUIState();
+                    modalOverlay.classList.remove('active');
+                    alert('Logged out successfully.');
+                });
+            } else {
+                setLoginMode();
+                modalOverlay.classList.add('active');
+                document.getElementById('modal-username').focus();
+            }
+        });
+
+        function setLoginMode() {
+            modalMode = 'login';
+            modalHeading.textContent = 'Account Login';
+            modalDesc.style.display = 'block';
+            modalDesc.textContent = 'Enter your username and password to login.';
+            modalSettingsIcon.style.display = 'none';
+            contentArea.innerHTML = `
+                <input type="text" id="modal-username" class="modal-input" placeholder="Username..." autocomplete="off">
+                <input type="password" id="modal-password" class="modal-input" placeholder="Password..." autocomplete="off">
+            `;
+            modalSubmit.style.display = 'block';
+            modalSubmit.textContent = 'Login';
+            modalSwitchContainer.style.display = 'block';
+            modalSwitchContainer.innerHTML = `Don't have an account? <span id="modal-switch-link" class="modal-switch-link">Sign Up</span>`;
+            modalCancel.textContent = 'Cancel';
+            
+            document.getElementById('modal-switch-link').addEventListener('click', setSignupMode);
+        }
+
+        function setSignupMode() {
+            modalMode = 'signup';
+            modalHeading.textContent = 'Create Account';
+            modalDesc.style.display = 'block';
+            modalDesc.textContent = 'Fill in a username and password to make your new account.';
+            modalSettingsIcon.style.display = 'none';
+            contentArea.innerHTML = `
+                <input type="text" id="modal-username" class="modal-input" placeholder="Choose a username..." autocomplete="off">
+                <input type="password" id="modal-password" class="modal-input" placeholder="Choose a password..." autocomplete="off">
+            `;
+            modalSubmit.style.display = 'block';
+            modalSubmit.textContent = 'Sign Up';
+            modalSwitchContainer.style.display = 'block';
+            modalSwitchContainer.innerHTML = `Already have an account? <span id="modal-switch-link" class="modal-switch-link">Login</span>`;
+            modalCancel.textContent = 'Cancel';
+            
+            document.getElementById('modal-switch-link').addEventListener('click', setLoginMode);
+            document.getElementById('modal-username').focus();
+        }
+
+        modalSettingsIcon.addEventListener('click', () => {
+            const acc = getSavedAccount();
+            if (!acc) return;
+
+            modalMode = 'settings';
+            modalHeading.textContent = 'Account Settings';
+            modalSettingsIcon.style.display = 'none';
+            modalSwitchContainer.style.display = 'none';
+            modalDesc.style.display = 'block';
+            modalDesc.textContent = 'Change your profile settings or preferences below.';
+            contentArea.innerHTML = `
+                <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                    <label style="font-size:0.82rem; color:#94a3b8;">Username</label>
+                    <input type="text" id="settings-username" class="modal-input" value="${acc.username}">
+                </div>
+            `;
+            modalSubmit.style.display = 'block';
+            modalSubmit.textContent = 'Save Changes';
+            modalCancel.textContent = 'Back';
+        });
+
+        modalCancel.addEventListener('click', () => {
+            if (modalMode === 'settings') {
+                profileActionBtn.click();
+            } else {
+                modalOverlay.classList.remove('active');
+            }
+        });
+
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                modalOverlay.classList.remove('active');
+            }
+        });
+
+        modalSubmit.addEventListener('click', () => {
+            if (modalMode === 'login') {
+                const usernameVal = document.getElementById('modal-username').value.trim();
+                const passwordVal = document.getElementById('modal-password').value.trim();
+                if (!usernameVal || !passwordVal) {
+                    alert('Please fill in both fields.');
+                    return;
+                }
+
+                const acc = getSavedAccount();
+                if (acc && acc.username.toLowerCase() === usernameVal.toLowerCase() && acc.password === passwordVal) {
+                    modalOverlay.classList.remove('active');
+                    updateUIState();
+                    alert('Logged in successfully!');
+                } else {
+                    alert('Invalid username or password.');
+                }
+            } 
+            else if (modalMode === 'signup') {
+                const usernameVal = document.getElementById('modal-username').value.trim();
+                const passwordVal = document.getElementById('modal-password').value.trim();
+                if (!usernameVal || !passwordVal) {
+                    alert('Please choose a username and password.');
+                    return;
+                }
+
+                const newAccount = {
+                    username: usernameVal,
+                    password: passwordVal
+                };
+                localStorage.setItem('viltools_account', JSON.stringify(newAccount));
+                updateUIState();
+                modalOverlay.classList.remove('active');
+                alert(`Account created successfully! Welcome, ${usernameVal}!`);
+            }
+            else if (modalMode === 'settings') {
+                const newUsername = document.getElementById('settings-username').value.trim();
+                if (!newUsername) return;
+
+                const acc = getSavedAccount();
+                if (acc) {
+                    acc.username = newUsername;
+                    localStorage.setItem('viltools_account', JSON.stringify(acc));
+                    updateUIState();
+                    modalOverlay.classList.remove('active');
+                    alert('Settings updated successfully!');
+                }
+            }
+        });
+
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && modalOverlay.classList.contains('active') && modalMode !== 'details' && modalMode !== 'game-preview') {
+                modalSubmit.click();
+            }
+        });
+
+        // --- Canvas Starfield Animation ---
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let stars = [];
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Star {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.layer = Math.random();
+                if (this.layer < 0.6) {
+                    this.size = Math.random() * 1.0 + 0.3;
+                    this.baseAlpha = Math.random() * 0.4 + 0.1;
+                    this.speedMultiplier = 0.04;
+                } else if (this.layer < 0.9) {
+                    this.size = Math.random() * 1.6 + 0.8;
+                    this.baseAlpha = Math.random() * 0.6 + 0.3;
+                    this.speedMultiplier = 0.08;
+                } else {
+                    this.size = Math.random() * 2.4 + 1.4;
+                    this.baseAlpha = Math.random() * 0.8 + 0.4;
+                    this.speedMultiplier = 0.12;
+                }
+
+                this.speedX = (Math.random() - 0.5) * this.speedMultiplier;
+                this.speedY = (Math.random() - 0.5) * this.speedMultiplier - 0.01;
+                this.alpha = this.baseAlpha;
+                this.twinkleSpeed = Math.random() * 0.015 + 0.003;
+                this.twinkleDir = Math.random() > 0.5 ? 1 : -1;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                this.alpha += this.twinkleSpeed * this.twinkleDir;
+                if (this.alpha > this.baseAlpha + 0.3 || this.alpha < 0.1) {
+                    this.twinkleDir = -this.twinkleDir;
+                }
+
+                if (this.x < 0) this.x = width;
+                if (this.x > width) this.x = 0;
+                if (this.y < 0) this.y = height;
+                if (this.y > height) this.y = 0;
+            }
+
+            draw() {
+                ctx.fillStyle = `rgba(225, 225, 255, ${Math.max(0, Math.min(1, this.alpha))})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initStars() {
+            stars = [];
+            const count = Math.floor((width * height) / 12000);
+            for (let i = 0; i < count; i++) {
+                stars.push(new Star());
+            }
+        }
+
+        initStars();
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            stars.forEach(star => {
+                star.update();
+                star.draw();
+            });
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
